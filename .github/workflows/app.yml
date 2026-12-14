@@ -1,0 +1,53 @@
+name: App bauen und veröffentlichen
+
+# Baut nur die Seite (App) und veröffentlicht sie auf GitHub Pages.
+# Läuft bei Änderungen am Code, bei neuen Versionen (Tags v*) und von Hand – nicht für neue Daten.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['collector/**', '.github/workflows/data.yml', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp index.html RELEASE_NOTES.md CHANGELOG.md README.md LICENSE _site/
+          cp favicon.svg favicon-32.png icon-512.png apple-touch-icon.png _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      # GitHub findet das gerade hochgeladene Artefakt gelegentlich nicht; ein zweiter Versuch ist gefahrlos.
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4

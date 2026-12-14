@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head>
+<meta name="app-version" content="1.0.0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -566,6 +567,9 @@ const state={
 };
 const favSet=()=>new Set(state.favs.map(f=>f.m));
 
+/* Sammlerdatei: liegt im Branch „data“ und wird unabhängig von der Seite aktualisiert (auch vom Ruderradar genutzt) */
+const DATA_URL='https://raw.githubusercontent.com/SquaredP/schiffsradar/data/ships.json';
+
 /* ---------- Karte ---------- */
 const start=state.place?[state.place.lat,state.place.lon]:[49.4794,8.4699];
 const v0=store.get('view',{c:start,z:12});
@@ -654,7 +658,7 @@ async function loadStatic(){
   if(staticBusy||Date.now()-staticAt<300000||document.hidden)return;
   staticBusy=true;
   try{
-    const r=await fetch('data/ships.json?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
+    const r=await fetch(DATA_URL+'?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
     if(r.ok){const j=await r.json();statics.clear();for(const x of(Array.isArray(j.ships)?j.ships:[]))if(Number.isInteger(x.m))statics.set(x.m,x);applyStatics();if(state.sheet==='ship')renderShipSheet();}
   }catch(e){}
   staticAt=Date.now();staticBusy=false;
@@ -705,7 +709,7 @@ async function loadLive(){
 }
 async function loadFile(){
   let r;
-  try{r=await fetch('data/ships.json?t='+Math.floor(Date.now()/60000),{cache:'no-cache'});}catch(e){throw new Error('keine Verbindung');}
+  try{r=await fetch(DATA_URL+'?t='+Math.floor(Date.now()/60000),{cache:'no-cache'});}catch(e){throw new Error('keine Verbindung');}
   if(r.status===404)throw new Error('missing');
   if(!r.ok)throw new Error('Serverfehler '+r.status);
   const j=await r.json(),ships=new Map();
@@ -1639,11 +1643,11 @@ function renderFind(){
   body.appendChild(ul);
 }
 
-/* ---------- Was ist neu (liest CHANGELOG.md aus dem Repo) ---------- */
+/* ---------- Was ist neu (liest RELEASE_NOTES.md aus dem Repo) ---------- */
 let news=null;
 async function loadNews(){
   try{
-    const r=await fetch('CHANGELOG.md',{cache:'no-cache'});if(!r.ok)return;
+    const r=await fetch('RELEASE_NOTES.md',{cache:'no-cache'});if(!r.ok)return;
     news=parseChangelog(await r.text());if(!news.length)return;
     const seen=store.get('news',null),latest=news[0].v;
     if(seen==null&&!['place','favs','cats'].some(k=>store.get(k,null)!=null)){store.set('news',latest);return;}

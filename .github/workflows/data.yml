@@ -1,0 +1,51 @@
+name: Daten sammeln
+
+# Inhalte laden, unabhängig von der Seite: alle 10 Minuten AIS-Daten von aisstream.io sammeln,
+# mit dem letzten Stand zusammenführen und als ships.json in den Branch „data“ schreiben.
+# Die Seite liest die Datei direkt von raw.githubusercontent.com. Der Branch enthält immer nur
+# einen Commit (wird überschrieben), damit das Repo nicht wächst.
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Abhängigkeiten
+        run: npm install --prefix collector --no-audit --no-fund --omit=dev
+
+      - name: Letzten Stand holen
+        run: |
+          (git fetch --depth 1 origin data && git show origin/data:ships.json > prev.json) || echo '{}' > prev.json
+
+      - name: AIS-Daten sammeln
+        run: node collector/collect.mjs
+        env:
+          AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+          COLLECT_SECONDS: ${{ github.event_name == 'schedule' && '240' || '90' }}
+          PREVIOUS_FILE: prev.json
+
+      - name: In Branch „data“ schreiben
+        run: |
+          mkdir -p /tmp/d && cp out/ships.json /tmp/d/ships.json
+          cd /tmp/d && git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add ships.json && git commit -qm "Daten $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
