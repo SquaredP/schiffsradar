@@ -55,13 +55,13 @@ Ohne Schlüssel wird die Seite trotzdem veröffentlicht; der Rückfall bleibt da
 
 ## Neuerungen
 
-Alle Änderungen stehen in [CHANGELOG.md](CHANGELOG.md). Die Seite liest diese Datei selbst. Neue Einträge kommen oben als `## JJJJ-MM-TT` mit Stichpunkten darunter; nur dieses Format wird angezeigt.
+Neuerungen in Alltagssprache stehen in [RELEASE_NOTES.md](RELEASE_NOTES.md); die Seite liest diese Datei selbst. Neue Einträge kommen oben als `## JJJJ-MM-TT` (optional ` · Version x.y.z`) mit Stichpunkten darunter. Technische Änderungen je Version stehen in [CHANGELOG.md](CHANGELOG.md).
 
 ## Technik
 
 - `index.html`: eine einzelne statische Datei mit Vanilla JavaScript, kein Build-Schritt. [Leaflet](https://leafletjs.com) für die Karte, Grundkarte von Esri, Seezeichen von [OpenSeaMap](https://openseamap.org).
 - `collector/`: Node-Skript (Node 22, Paket `ws`), das per WebSocket Meldungen von aisstream.io sammelt, mit dem zuletzt veröffentlichten Stand zusammenführt, Kielwasser ausdünnt und alte Einträge entfernt (fahrende Schiffe nach 3 h, liegende nach 12 h). aisstream erlaubt keine Verbindungen direkt aus dem Browser, damit der Schlüssel nicht öffentlich wird; deshalb dieser Umweg.
-- `.github/workflows/ais.yml`: sammelt, baut und veröffentlicht die Seite auf GitHub Pages, alle 10 Minuten und bei jedem Push auf `main`.
+- `.github/workflows/`: `data.yml` (Daten sammeln), `app.yml` (Seite bauen und veröffentlichen), `release.yml` (GitHub-Release), siehe oben.
 - Zusatzdienste direkt aus dem Browser: [PEGELONLINE](https://www.pegelonline.wsv.de) (Pegelstände der WSV), [Overpass](https://overpass-api.de) (Flussverlauf und Wasserwege für die Gesamtroute aus OpenStreetMap) und [Nominatim](https://nominatim.openstreetmap.org) (Ortssuche, Zuordnung der AIS-Ziele, Ergebnisse werden zwischengespeichert).
 - Einstellungen und gemerkte Schiffe liegen im `localStorage` des Browsers.
 
@@ -70,7 +70,6 @@ Lokal ausprobieren:
 ```sh
 npm install --prefix collector
 AISSTREAM_API_KEY=… COLLECT_SECONDS=60 node collector/collect.mjs   # schreibt out/ships.json
-mkdir -p data && cp out/ships.json data/
 python3 -m http.server   # dann http://localhost:8000 öffnen
 ```
 
